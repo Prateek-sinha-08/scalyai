@@ -16,6 +16,7 @@ docker compose up -d || (echo ERROR: Docker Compose failed & exit /b 1)
 
 set "SERVER_DIR=%~dp0server"
 set "FRONTEND_DIR=%~dp0frontend"
+set "WORKFLOWS_DIR=%~dp0workflows"
 
 :: 3. Sync the server project with uv (creates .venv and installs from uv.lock)
 echo Syncing server dependencies with uv...
@@ -23,6 +24,16 @@ pushd "%SERVER_DIR%"
 uv sync
 if errorlevel 1 (
     echo ERROR: uv sync failed
+    popd
+    exit /b 1
+)
+popd
+
+echo Syncing workflows dependencies with uv...
+pushd "%WORKFLOWS_DIR%"
+uv sync
+if errorlevel 1 (
+    echo ERROR: workflows uv sync failed
     popd
     exit /b 1
 )
@@ -44,6 +55,7 @@ if not exist "%FRONTEND_DIR%\node_modules" (
 :: 5. Check .env files
 if not exist "%SERVER_DIR%\.env" (echo WARNING: server\.env is missing!)
 if not exist "%FRONTEND_DIR%\.env" (echo WARNING: frontend\.env is missing!)
+if not exist "%WORKFLOWS_DIR%\.env" (echo WARNING: workflows\.env is missing!)
 
 :: 6. Brief pause for Docker
 timeout /t 3 /nobreak >nul
@@ -54,6 +66,7 @@ timeout /t 3 /nobreak >nul
 start "Frontend" cmd /k "cd /d "%FRONTEND_DIR%" && npm run dev -- --host"
 start "Backend" cmd /k "cd /d "%SERVER_DIR%" && set PYTHONPATH=src&& uv run uvicorn main:app --reload --host 0.0.0.0 --port 8000"
 start "TaskIQ Worker" cmd /k "cd /d "%SERVER_DIR%" && set PYTHONPATH=src&& uv run taskiq worker config.taskiq:broker --reload"
+start "LangGraph" cmd /k "cd /d "%WORKFLOWS_DIR%" && uv run langgraph dev"
 
-echo Done. Frontend, API, and worker windows should be open.
+echo Done. Frontend, API, worker, and LangGraph windows should be open.
 endlocal

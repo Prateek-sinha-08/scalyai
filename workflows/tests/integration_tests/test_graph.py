@@ -1,0 +1,1 @@
+"""Legacy path: see tests/integration_tests/flows/extractor/test_graph.py."""

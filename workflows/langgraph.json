@@ -1,0 +1,9 @@
+{
+  "$schema": "https://langgra.ph/schema.json",
+  "dependencies": ["."],
+  "graphs": {
+    "extractor": "./src/flows/extractor/graph.py:graph"
+  },
+  "env": ".env",
+  "image_distro": "wolfi"
+}
